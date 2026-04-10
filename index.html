@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 小老师挑战：批改建议 (天空蓝版) 🌟</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #e0f2fe; /* 天空蓝背景 */
+            background-image: radial-gradient(#bae6fd 3px, transparent 3px); /* 深一点的蓝色波点 */
+            background-size: 35px 35px;
+            font-size: 18px; /* 大字号 */
+            color: #1e293b;
+        }
+        
+        .title-font {
+            font-family: 'ZCOOL KuaiLe', cursive;
+        }
+
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* 弹跳动画 */
+        .bounce-hover:hover { animation: bounce 0.5s; }
+        @keyframes bounce { 
+            0%, 100% { transform: translateY(0); } 
+            50% { transform: translateY(-8px); } 
+        }
+
+        /* 游戏感卡片 */
+        .game-card {
+            background: white;
+            border-radius: 1.5rem;
+            border: 4px solid #fff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 自定义复选框 - 清新风格 */
+        .custom-checkbox {
+            appearance: none;
+            background-color: #f8fafc;
+            margin: 0;
+            width: 1.6em;
+            height: 1.6em;
+            border: 3px solid #cbd5e1;
+            border-radius: 0.5em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .custom-checkbox::before {
+            content: "";
+            width: 0.8em;
+            height: 0.8em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em white;
+            background-color: white;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .custom-checkbox.pro:checked { background-color: #10b981; border-color: #10b981; }
+        .custom-checkbox.con:checked { background-color: #f43f5e; border-color: #f43f5e; }
+        .custom-checkbox:checked::before { transform: scale(1); }
+        
+        /* 评级按钮卡片 */
+        .radio-card { transition: all 0.2s; border-width: 4px; }
+        .radio-card.selected-strong { border-color: #10b981; background-color: #d1fae5; transform: scale(1.05); }
+        .radio-card.selected-developing { border-color: #f59e0b; background-color: #fef3c7; transform: scale(1.05); }
+        .radio-card.selected-weak { border-color: #f43f5e; background-color: #ffe4e6; transform: scale(1.05); }
+
+        /* 生词下划线样式 */
+        .hard-word {
+            text-decoration-line: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: #0ea5e9;
+            text-decoration-thickness: 3px;
+            text-underline-offset: 4px;
+            cursor: pointer;
+            color: #0369a1;
+            font-weight: bold;
+            transition: all 0.2s;
+            padding: 0 4px;
+            border-radius: 4px;
+            background-color: #e0f2fe;
+        }
+        .hard-word:hover { background-color: #bae6fd; color: #0c4a6e; }
+
+        /* 工具提示 (Tooltip) */
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            background-color: #1e293b;
+            color: #fff;
+            text-align: center;
+            border-radius: 12px;
+            padding: 10px 16px;
+            position: absolute;
+            z-index: 50;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            width: max-content;
+            max-width: 300px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+        .tooltip .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: #1e293b transparent transparent transparent;
+        }
+        .tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+        /* 模态框背景遮罩 */
+        #modal-backdrop {
+            display: none;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+        }
+        
+        .en-text, .pinyin-text { display: none; margin-top: 6px; }
+        .show-en .en-text { display: block; }
+        .show-pinyin .pinyin-text { display: block; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 全屏烟花 Canvas (隐藏在下层，播放时在上层) -->
+    <canvas id="fireworksCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- 顶部导航 -->
+    <header class="bg-gradient-to-r from-sky-500 to-teal-400 text-white shadow-lg py-4 px-6 flex flex-wrap justify-between items-center z-10 relative">
+        <h1 class="text-4xl font-bold flex items-center gap-3 drop-shadow-md title-font">
+            <i class="fa-solid fa-chalkboard-user bounce-hover text-5xl text-yellow-300"></i> 小老师批改大挑战
+        </h1>
+        <div class="flex items-center gap-4 mt-3 sm:mt-0 flex-wrap justify-end">
+            <!-- 语言/拼音切换控制 -->
+            <button onclick="togglePinyin()" id="py-toggle-btn" class="bg-white/20 hover:bg-white/30 border-2 border-white px-5 py-2 rounded-full font-bold transition-colors text-lg flex items-center gap-2">
+                <i class="fa-solid fa-font"></i> 显示拼音 (Pinyin)
+            </button>
+            <button onclick="toggleEnglish()" id="en-toggle-btn" class="bg-white/20 hover:bg-white/30 border-2 border-white px-5 py-2 rounded-full font-bold transition-colors text-lg flex items-center gap-2">
+                <i class="fa-solid fa-language"></i> 显示英文 (EN)
+            </button>
+            <div id="progress-indicator" class="font-bold bg-sky-800/40 border border-sky-300 px-5 py-2 rounded-full text-xl shadow-inner">
+                进度: 1 / 3
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto p-4 max-w-7xl flex flex-col lg:flex-row gap-8 mt-8 mb-10" id="main-content">
+        
+        <!-- 左侧：情境与题目区 -->
+        <div class="lg:w-1/2 flex flex-col gap-8">
+            
+            <!-- 情境卡片 -->
+            <div class="game-card overflow-hidden border-sky-300 transform transition hover:-translate-y-1">
+                <div class="bg-sky-100 px-6 py-4 border-b-4 border-sky-200 flex justify-between items-center">
+                    <h2 class="text-3xl font-bold text-sky-800 flex items-center gap-2 title-font">
+                        <i class="fa-solid fa-clipboard-question text-sky-500"></i> 题目情境 (Scenario)
+                    </h2>
+                    <button onclick="speakText(document.getElementById('scenario-text').innerText)" class="bg-sky-500 hover:bg-sky-600 text-white w-12 h-12 rounded-full shadow-md bounce-hover text-xl flex items-center justify-center transition" title="朗读 (Read Aloud)">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <p id="scenario-text" class="text-gray-700 leading-loose bg-sky-50 p-6 rounded-2xl border-l-8 border-sky-400 text-xl shadow-inner">
+                        <strong class="text-sky-700 block mb-3 text-2xl"><i class="fa-solid fa-user-graduate"></i> 小明 (Xiao Ming):</strong>
+                        我最近想退出课程辅助活动（CCA），因为我觉得参加 CCA 很浪费时间，也影响学习。你觉得我是否应该继续参加课程辅助活动？请提出建议。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 当前作答样本区 -->
+            <div class="game-card border-teal-300 overflow-hidden flex-grow flex flex-col transform transition hover:-translate-y-1">
+                <div class="bg-teal-100 px-6 py-4 border-b-4 border-teal-200 flex justify-between items-center">
+                    <h2 class="text-3xl font-bold text-teal-800 flex items-center gap-2 title-font" id="sample-title">
+                        <i class="fa-solid fa-file-pen text-teal-500"></i> 学生作答 (Student's Answer)
+                    </h2>
+                    <button onclick="speakText(document.getElementById('sample-text').innerText)" class="bg-teal-500 hover:bg-teal-600 text-white w-12 h-12 rounded-full shadow-md bounce-hover text-xl flex items-center justify-center transition" title="朗读 (Read Aloud)">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-5 text-base text-teal-700 font-bold bg-teal-50 px-4 py-2 rounded-lg inline-flex items-center gap-2 border border-teal-200 shadow-sm">
+                        <i class="fa-regular fa-lightbulb text-yellow-500 text-xl"></i> 
+                        提示：点击带下划线的<span class="hard-word text-base">生词</span>可查看拼音和解释！
+                    </div>
+                    <div id="sample-text" class="text-gray-800 leading-loose whitespace-pre-wrap text-2xl">
+                        <!-- 文本动态插入 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：互动批改/反馈区 -->
+        <div class="lg:w-1/2" id="interaction-area">
+            <!-- 动态插入批改表单或反馈结果 -->
+        </div>
+
+    </main>
+
+    <!-- 生词查阅模态框 -->
+    <div id="modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all border-4 border-sky-400">
+            <div class="bg-gradient-to-r from-sky-400 to-blue-500 px-6 py-5 flex justify-between items-center">
+                <h3 class="text-3xl font-bold text-white title-font flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i> 词语宝典
+                </h3>
+                <button onclick="closeWordModal()" class="text-white hover:text-sky-200 text-4xl font-bold transition">&times;</button>
+            </div>
+            <div class="p-8 text-xl">
+                <div class="text-center mb-8">
+                    <p id="modal-pinyin" class="text-2xl text-sky-600 mb-2 font-mono font-bold"></p>
+                    <h2 id="modal-word" class="text-6xl font-bold text-gray-800 tracking-wider title-font"></h2>
+                </div>
+                <div class="bg-sky-50 p-5 rounded-2xl mb-4 border-2 border-sky-100 shadow-inner">
+                    <p class="font-bold text-sky-800 mb-2 flex items-center gap-2"><i class="fa-solid fa-language"></i> 中文释义：</p>
+                    <p id="modal-zh" class="text-gray-700 leading-relaxed"></p>
+                </div>
+                <div class="bg-slate-50 p-5 rounded-2xl mb-4 border-2 border-slate-200 shadow-inner">
+                    <p class="font-bold text-slate-700 mb-2 flex items-center gap-2"><i class="fa-solid fa-earth-americas"></i> English Meaning：</p>
+                    <p id="modal-en" class="text-gray-600 italic leading-relaxed"></p>
+                </div>
+                <div class="bg-teal-50 p-5 rounded-2xl border-2 border-teal-100 shadow-inner">
+                    <p class="font-bold text-teal-800 mb-2 flex items-center gap-2"><i class="fa-solid fa-quote-left"></i> 例句 (Example)：</p>
+                    <p id="modal-ex-zh" class="text-gray-800 mb-2 leading-relaxed"></p>
+                    <p id="modal-ex-en" class="text-teal-700 italic text-lg leading-relaxed"></p>
+                    <button onclick="speakModalExample()" class="mt-4 text-lg bg-teal-200 hover:bg-teal-300 text-teal-900 px-5 py-2 rounded-full flex items-center gap-2 transition font-bold shadow-sm">
+                        <i class="fa-solid fa-volume-high"></i> 读例句 (Read Example)
+                    </button>
+                </div>
+            </div>
+            <div class="p-5 bg-gray-50 border-t border-gray-200 text-center">
+                <button onclick="closeWordModal()" class="bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-10 rounded-full shadow-md transition-transform transform hover:scale-105 text-xl">
+                    我记住了 (Got it!)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 手写 Canvas 烟花特效 (从上传文件改编) ---
+        function triggerFireworks() {
+            const canvas = document.getElementById('fireworksCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let particles = [];
+            const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
+
+            function createFirework(x, y) {
+                for (let i = 0; i < 60; i++) {
+                    particles.push({
+                        x: x, 
+                        y: y,
+                        vx: (Math.random() - 0.5) * 12, // 初始速度
+                        vy: (Math.random() - 0.5) * 12,
+                        life: 1, // 生命值
+                        color: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+            }
+
+            // 初始绽放几个大的
+            createFirework(canvas.width * 0.3, canvas.height * 0.4);
+            createFirework(canvas.width * 0.7, canvas.height * 0.3);
+            createFirework(canvas.width * 0.5, canvas.height * 0.5);
+
+            let animationId;
+            function animate() {
+                animationId = requestAnimationFrame(animate);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 随机产生新的小烟花
+                if(Math.random() < 0.08) {
+                    createFirework(Math.random() * canvas.width, Math.random() * canvas.height * 0.6);
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    let p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.15; // 重力
+                    p.life -= 0.015; // 衰减速度
+
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                    } else {
+                        ctx.globalAlpha = p.life;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            animate();
+            
+            // 5秒后停止并清空
+            setTimeout(() => {
+                cancelAnimationFrame(animationId);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 5000);
+        }
+
+        // --- 词典数据 (生词本) ---
+        const dictionary = {
+            "制定": { pinyin: "zhì dìng", zh: "创制拟定；定出。", en: "to draw up; to formulate", exZh: "你可以制定一个每天的时间表。", exEn: "You can formulate a daily schedule." },
+            "分配": { pinyin: "fēn pèi", zh: "按一定的标准或规定分派。", en: "to allocate; to distribute", exZh: "我们需要更合理地分配时间。", exEn: "We need to allocate time more reasonably." },
+            "平衡": { pinyin: "píng héng", zh: "各方面在数量或质量上相等或抵消。", en: "balance; equilibrium", exZh: "在学习和活动之间取得平衡很重要。", exEn: "It's important to strike a balance between study and activities." },
+            "减轻": { pinyin: "jiǎn qīng", zh: "数量、重量、程度等由多变少，由重变轻。", en: "to lighten; to alleviate; to reduce", exZh: "运动可以减轻学习压力。", exEn: "Exercise can alleviate academic stress." },
+            "专心": { pinyin: "zhuān xīn", zh: "用心专一，一心不二。", en: "to concentrate; absorbed", exZh: "上课时我们要专心听讲。", exEn: "We should concentrate during class." },
+            "空泛": { pinyin: "kōng fàn", zh: "没有具体内容，泛泛而谈。", en: "vague and general; empty", exZh: "这个建议太空泛了，不知道怎么做。", exEn: "This advice is too vague; I don't know how to act on it." },
+            "现实": { pinyin: "xiàn shí", zh: "客观存在的事物或符合实际情况。", en: "realistic; practical", exZh: "每天学习十个小时是不现实的。", exEn: "Studying for 10 hours a day is not realistic." },
+            "重复": { pinyin: "chóng fù", zh: "同样的东西再次出现；按原来的样子再次做。", en: "to repeat; repetitive", exZh: "这两个建议其实是重复的。", exEn: "These two suggestions are actually repetitive." }
+        };
+
+        // --- 数据定义 ---
+        const checklistOptions = {
+            pros: [
+                { id: "p1", label: "有两个不同的建议", pinyin: "yǒu liǎng gè bù tóng de jiàn yì", en: "Has two different suggestions" },
+                { id: "p2", label: "建议贴合题目情况", pinyin: "jiàn yì tiē hé tí mù qíng kuàng", en: "Suggestions are relevant to the scenario" },
+                { id: "p3", label: "建议具体清楚", pinyin: "jiàn yì jù tǐ qīng chǔ", en: "Suggestions are specific and clear" },
+                { id: "p4", label: "有说明这样做的好处", pinyin: "yǒu shuō míng zhè yàng zuò de hǎo chù", en: "Explains the benefits of doing so" },
+                { id: "p5", label: "建议实际可行", pinyin: "jiàn yì shí jì kě xíng", en: "Suggestions are feasible/practical" }
+            ],
+            cons: [
+                { id: "c1", label: "只有一个建议", pinyin: "zhǐ yǒu yī gè jiàn yì", en: "Only one suggestion provided" },
+                { id: "c2", label: "两个建议其实是重复的", pinyin: "liǎng gè jiàn yì qí shí shì chóng fù de", en: "The two suggestions are actually repetitive" },
+                { id: "c3", label: "建议太空泛", pinyin: "jiàn yì tài kōng fàn", en: "Suggestions are too vague/general" },
+                { id: "c4", label: "没有说明怎么做", pinyin: "méi yǒu shuō míng zěn me zuò", en: "Does not explain HOW to do it" },
+                { id: "c5", label: "没有说明好处", pinyin: "méi yǒu shuō míng hǎo chù", en: "Does not explain the benefits" },
+                { id: "c6", label: "建议不现实", pinyin: "jiàn yì bù xiàn shí", en: "Suggestions are unrealistic" }
+            ]
+        };
+
+        const levelOptions = [
+            { id: "strong", label: "上 (Strong)", styleClass: "selected-strong" },
+            { id: "developing", label: "中 (Developing)", styleClass: "selected-developing" },
+            { id: "weak", label: "下 (Weak)", styleClass: "selected-weak" }
+        ];
+
+        const samples = [
+            {
+                text: "你可以制定一个每天的时间表，把学习和 CCA 时间分开。例如，你可以规定自己在放学后先用一小时完成作业，再去参加训练，这样既不会影响学习，也能继续参与活动。\n\n另外，你也可以减少不必要的手机使用时间，把原本用来玩手机的时间用来完成学习任务，这样即使参加 CCA，也不会觉得时间不够，从而减轻学习压力。",
+                pinyin_text: "Nǐ kě yǐ zhì dìng yī gè měi tiān de shí jiān biǎo, bǎ xué xí hé CCA shí jiān fēn kāi. Lì rú, nǐ kě yǐ guī dìng zì jǐ zài fàng xué hòu xiān yòng yī xiǎo shí wán chéng zuò yè, zài qù cān jiā xùn liàn, zhè yàng jì bú huì yǐng xiǎng xué xí, yě néng jì xù cān yǔ huó dòng.\n\nLìng wài, nǐ yě kě yǐ jiǎn shǎo bù bì yào de shǒu jī shǐ yòng shí jiān, bǎ yuán běn yòng lái wán shǒu jī de shí jiān yòng lái wán chéng xué xí rèn wù, zhè yàng jí shǐ cān jiā CCA, yě bú huì jué de shí jiān bù gòu, cóng ér jiǎn qīng xué xí yā lì.",
+                en_text: "You can formulate a daily schedule to separate study and CCA time. For example, you can set a rule to spend an hour on homework after school before attending training. This way, it won't affect your studies, and you can continue participating in the activity.\n\nAdditionally, you can reduce unnecessary phone usage and use that time to complete study tasks. This way, even if you participate in CCA, you won't feel like you don't have enough time, thereby alleviating study pressure.",
+                correctLevel: "strong",
+                correctChecks: ["p1", "p2", "p3", "p4", "p5"],
+                feedback: "这个回答属于高水平。它提出了两个不同的建议，而且都紧密回应“影响学习”的问题。每个建议都有具体做法，例如如何安排时间、如何减少不必要的时间浪费，同时也说明了这样做的好处，因此内容具体、清楚而且可行，容易获得高分。",
+                en_feedback: "This is a high-level answer. It provides two distinct suggestions that directly address the issue of 'affecting studies'. Each suggestion includes specific steps, such as how to schedule time and how to cut down wasted time. It also explains the benefits, making the content specific, clear, and feasible. It easily scores high."
+            },
+            {
+                text: "你可以尝试好好安排时间，这样就不会影响学习。\n\n首先，你可以更合理地分配时间，让自己在学习和 CCA 之间取得平衡。\n\n其次，你也可以学会管理时间，把时间安排得更好，这样就不会觉得 CCA 很浪费时间。",
+                pinyin_text: "Nǐ kě yǐ cháng shì hǎo hǎo ān pái shí jiān, zhè yàng jiù bú huì yǐng xiǎng xué xí.\n\nShǒu xiān, nǐ kě yǐ gèng hé lǐ de fēn pèi shí jiān, ràng zì jǐ zài xué xí hé CCA zhī jiān qǔ dé píng héng.\n\nQí cì, nǐ yě kě yǐ xué huì guǎn lǐ shí jiān, bǎ shí jiān ān pái de gèng hǎo, zhè yàng jiù bú huì jué de CCA hěn làng fèi shí jiān.",
+                en_text: "You can try to arrange your time well, so it won't affect your studies.\n\nFirst, you can allocate your time more reasonably to strike a balance between studies and CCA.\n\nSecond, you can also learn to manage time and arrange it better, so you won't feel that CCA is a waste of time.",
+                correctLevel: "developing",
+                correctChecks: ["c2", "c3", "c4"],
+                feedback: "这个回答属于中等。虽然表面上写了两个建议，但其实都是在说“安排时间”，内容重复，并没有真正提出两个不同的方法。此外，建议太空泛，没有说明具体怎么做，因此说服力不足。",
+                en_feedback: "This is a developing-level answer. Although it appears to offer two suggestions, they both just say 'manage time', making them repetitive without offering two distinct methods. Moreover, the advice is too vague and doesn't explain exactly HOW to arrange the time, making it unconvincing."
+            },
+            {
+                text: "你可以减少参加 CCA 的次数，这样就可以有更多时间专心学习。\n\n另外，你也可以每天学习十个小时，这样就可以把成绩提高，不会被 CCA 影响。",
+                pinyin_text: "Nǐ kě yǐ jiǎn shǎo cān jiā CCA de cì shù, zhè yàng jiù kě yǐ yǒu gèng duō shí jiān zhuān xīn xué xí.\n\nLìng wài, nǐ yě kě yǐ měi tiān xué xí shí gè xiǎo shí, zhè yàng jiù kě yǐ bǎ chéng jì tí gāo, bú huì bèi CCA yǐng xiǎng.",
+                en_text: "You can reduce the number of times you attend CCA, so you can have more time to concentrate on your studies.\n\nIn addition, you can also study for ten hours every day, so you can improve your grades and not be affected by CCA.",
+                correctLevel: "weak",
+                correctChecks: ["p1", "c4", "c6"],
+                feedback: "这个回答属于较低水平。虽然提出了两个不同的建议，但第一个建议没有说明具体怎么做（怎么减少？），因此不够完整；第二个建议“每天学习十小时”极不现实，缺乏可行性，因此整体质量不高。",
+                en_feedback: "This is a weak answer. While it gives two different suggestions, the first one doesn't explain HOW to do it (how to reduce?). The second suggestion of 'studying 10 hours a day' is highly unrealistic and lacks feasibility, resulting in poor overall quality."
+            }
+        ];
+
+        // --- 状态管理 ---
+        let currentIndex = 0;
+        let userSelectedChecks = new Set();
+        let userSelectedLevel = null;
+        let showEnglishGlobal = false;
+        let showPinyinGlobal = false;
+        let clickedVocabulary = new Set(); 
+        let userGradingHistory = []; 
+
+        // --- 语音合成 ---
+        const synth = window.speechSynthesis;
+        function speakText(text) {
+            if (synth.speaking) { synth.cancel(); } 
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN';
+            utterance.rate = 0.9; 
+            synth.speak(utterance);
+        }
+        function speakModalExample() {
+            const zh = document.getElementById('modal-ex-zh').innerText;
+            speakText(zh);
+        }
+
+        // --- 全局英文切换 ---
+        function toggleEnglish() {
+            showEnglishGlobal = !showEnglishGlobal;
+            if(showEnglishGlobal) {
+                document.body.classList.add('show-en');
+                document.getElementById('en-toggle-btn').innerHTML = '<i class="fa-solid fa-language"></i> 隐藏英文 (Hide EN)';
+                document.getElementById('en-toggle-btn').classList.replace('bg-white/20', 'bg-white/50');
+            } else {
+                document.body.classList.remove('show-en');
+                document.getElementById('en-toggle-btn').innerHTML = '<i class="fa-solid fa-language"></i> 显示英文 (Show EN)';
+                document.getElementById('en-toggle-btn').classList.replace('bg-white/50', 'bg-white/20');
+            }
+        }
+
+        // --- 全局拼音切换 ---
+        function togglePinyin() {
+            showPinyinGlobal = !showPinyinGlobal;
+            if(showPinyinGlobal) {
+                document.body.classList.add('show-pinyin');
+                document.getElementById('py-toggle-btn').innerHTML = '<i class="fa-solid fa-font"></i> 隐藏拼音 (Hide Pinyin)';
+                document.getElementById('py-toggle-btn').classList.replace('bg-white/20', 'bg-white/50');
+            } else {
+                document.body.classList.remove('show-pinyin');
+                document.getElementById('py-toggle-btn').innerHTML = '<i class="fa-solid fa-font"></i> 显示拼音 (Show Pinyin)';
+                document.getElementById('py-toggle-btn').classList.replace('bg-white/50', 'bg-white/20');
+            }
+        }
+
+        // --- 文本高亮处理 ---
+        function highlightHardWords(text) {
+            let processedText = text;
+            for (const word in dictionary) {
+                const regex = new RegExp(word, 'g');
+                processedText = processedText.replace(regex, `<span class="hard-word" onclick="showWordModal('${word}')">${word}</span>`);
+            }
+            return processedText;
+        }
+
+        // --- 模态框控制 ---
+        function showWordModal(word) {
+            const data = dictionary[word];
+            if(!data) return;
+            
+            clickedVocabulary.add(word); 
+
+            document.getElementById('modal-word').innerText = word;
+            document.getElementById('modal-pinyin').innerText = data.pinyin;
+            document.getElementById('modal-zh').innerText = data.zh;
+            document.getElementById('modal-en').innerText = data.en;
+            document.getElementById('modal-ex-zh').innerText = data.exZh;
+            document.getElementById('modal-ex-en').innerText = data.exEn;
+            
+            document.getElementById('modal-backdrop').style.display = 'flex';
+            speakText(word);
+        }
+        function closeWordModal() {
+            document.getElementById('modal-backdrop').style.display = 'none';
+            if (synth.speaking) synth.cancel();
+        }
+
+        // --- DOM 元素获取 ---
+        const sampleTitleEl = document.getElementById('sample-title');
+        const sampleTextEl = document.getElementById('sample-text');
+        const interactionAreaEl = document.getElementById('interaction-area');
+        const progressIndicatorEl = document.getElementById('progress-indicator');
+
+        // --- 渲染逻辑 ---
+        function init() {
+            renderCurrentSample();
+            // 监听窗口调整，保证 Canvas 大小正确
+            window.addEventListener('resize', () => {
+                const canvas = document.getElementById('fireworksCanvas');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        function renderCurrentSample() {
+            userSelectedChecks.clear();
+            userSelectedLevel = null;
+
+            const currentSample = samples[currentIndex];
+            sampleTitleEl.innerHTML = `<i class="fa-solid fa-file-pen text-teal-500"></i> 学生作答 (Sample ${currentIndex + 1})`;
+            
+            // 插入高亮后的中文文本，以及隐藏的拼音和英文翻译
+            const highlightedText = highlightHardWords(currentSample.text);
+            sampleTextEl.innerHTML = `
+                <div class="zh-text leading-loose">${highlightedText}</div>
+                <div class="pinyin-text text-sky-600 font-mono text-xl mt-5 border-t-2 border-sky-100 pt-4 leading-relaxed whitespace-pre-wrap">${currentSample.pinyin_text}</div>
+                <div class="en-text text-slate-500 italic text-xl mt-5 border-t-2 border-slate-100 pt-4 leading-relaxed whitespace-pre-wrap">${currentSample.en_text}</div>
+            `;
+            
+            progressIndicatorEl.textContent = `进度: ${currentIndex + 1} / ${samples.length}`;
+
+            renderGradingForm();
+        }
+
+        function renderGradingForm() {
+            let html = `
+                <div class="game-card border-slate-200 overflow-hidden fade-in h-full flex flex-col transform transition hover:-translate-y-1">
+                    <div class="bg-slate-100 px-6 py-5 border-b-4 border-slate-200">
+                        <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-2 title-font">
+                            <i class="fa-solid fa-list-check text-slate-600"></i> 请批改此建议 (Grade it)
+                        </h2>
+                    </div>
+                    <div class="p-6 flex-grow overflow-y-auto">
+                        <!-- 优点区 -->
+                        <div class="mb-8 bg-green-50 p-5 rounded-2xl border-4 border-green-200 shadow-inner">
+                            <h3 class="text-2xl font-bold text-green-800 mb-5 flex items-center gap-2 title-font">
+                                <i class="fa-solid fa-thumbs-up text-green-500"></i> 优点 (Strengths)
+                            </h3>
+                            <div class="space-y-4">
+            `;
+            
+            checklistOptions.pros.forEach(item => {
+                html += `
+                    <div class="tooltip relative group inline-block w-full">
+                        <label class="flex items-center gap-4 p-3 hover:bg-green-100 rounded-xl cursor-pointer transition-colors border border-transparent hover:border-green-300">
+                            <input type="checkbox" class="custom-checkbox pro" value="${item.id}" onchange="toggleCheck('${item.id}', this.checked)">
+                            <span class="text-gray-800 font-bold select-none text-xl">${item.label}</span>
+                        </label>
+                        <div class="tooltip-text">
+                            <span class="text-yellow-300 font-mono text-sm">${item.pinyin}</span><br>
+                            <span>${item.en}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                            </div>
+                        </div>
+                        <!-- 问题区 -->
+                        <div class="mb-8 bg-rose-50 p-5 rounded-2xl border-4 border-rose-200 shadow-inner">
+                            <h3 class="text-2xl font-bold text-rose-800 mb-5 flex items-center gap-2 title-font">
+                                <i class="fa-solid fa-thumbs-down text-rose-500"></i> 问题 (Weaknesses)
+                            </h3>
+                            <div class="space-y-4">
+            `;
+
+            checklistOptions.cons.forEach(item => {
+                html += `
+                    <div class="tooltip relative group inline-block w-full">
+                        <label class="flex items-center gap-4 p-3 hover:bg-rose-100 rounded-xl cursor-pointer transition-colors border border-transparent hover:border-rose-300">
+                            <input type="checkbox" class="custom-checkbox con" value="${item.id}" onchange="toggleCheck('${item.id}', this.checked)">
+                            <span class="text-gray-800 font-bold select-none text-xl">${item.label}</span>
+                        </label>
+                        <div class="tooltip-text">
+                            <span class="text-yellow-300 font-mono text-sm">${item.pinyin}</span><br>
+                            <span>${item.en}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                            </div>
+                        </div>
+                        
+                        <!-- 评级区 -->
+                        <div class="bg-amber-50 p-5 rounded-2xl border-4 border-amber-200 shadow-inner">
+                            <h3 class="text-2xl font-bold text-amber-800 mb-5 title-font text-center flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-star text-amber-500"></i> 给这个建议评级 (Rate it)
+                            </h3>
+                            <div class="grid grid-cols-3 gap-4" id="level-container">
+            `;
+
+            levelOptions.forEach(lvl => {
+                html += `
+                    <div onclick="selectLevel('${lvl.id}')" id="btn-level-${lvl.id}" 
+                         class="radio-card border-amber-300 bg-white rounded-xl p-4 text-center cursor-pointer hover:border-amber-400 font-bold text-gray-700 text-xl shadow-md">
+                        ${lvl.label}
+                    </div>
+                `;
+            });
+
+            html += `
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 bg-slate-50 border-t-4 border-slate-200">
+                        <button onclick="submitGrading()" class="w-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white font-bold py-4 px-6 rounded-2xl transition-transform transform hover:scale-105 shadow-xl text-3xl title-font tracking-wide flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-paper-plane"></i> 提交批改结果 (Submit)
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            interactionAreaEl.innerHTML = html;
+        }
+
+        // --- 交互处理 ---
+        window.toggleCheck = function(id, isChecked) {
+            if (isChecked) { userSelectedChecks.add(id); } 
+            else { userSelectedChecks.delete(id); }
+        };
+
+        window.selectLevel = function(id) {
+            userSelectedLevel = id;
+            levelOptions.forEach(lvl => {
+                const el = document.getElementById(`btn-level-${lvl.id}`);
+                el.className = `radio-card bg-white border-amber-300 rounded-xl p-4 text-center cursor-pointer font-bold text-gray-700 text-xl shadow-md`; 
+                if (lvl.id === id) {
+                    el.classList.add(lvl.styleClass);
+                    el.classList.replace('border-amber-300', 'border-transparent');
+                } else {
+                    el.classList.add('hover:border-amber-400');
+                }
+            });
+        };
+
+        window.submitGrading = function() {
+            if (!userSelectedLevel) {
+                alert("请先给这个建议评定一个等级！\nPlease select a level first!");
+                return;
+            }
+
+            userGradingHistory.push({
+                sampleIndex: currentIndex,
+                sampleText: samples[currentIndex].text,
+                userLevel: userSelectedLevel,
+                correctLevel: samples[currentIndex].correctLevel,
+                userChecks: Array.from(userSelectedChecks),
+                correctChecks: samples[currentIndex].correctChecks
+            });
+
+            renderFeedback();
+        };
+
+        // --- 渲染反馈 ---
+        function renderFeedback() {
+            const currentSample = samples[currentIndex];
+            const correctLevelData = levelOptions.find(l => l.id === currentSample.correctLevel);
+            const userLevelData = levelOptions.find(l => l.id === userSelectedLevel);
+            const isLevelCorrect = currentSample.correctLevel === userSelectedLevel;
+            const isFinal = (currentIndex === samples.length - 1);
+            
+            if(isLevelCorrect) {
+                speakText(isFinal ? "评级正确，太棒了！批改任务完成！" : "评级正确，太棒了！");
+                if(isFinal) triggerFireworks();
+            } else {
+                speakText(isFinal ? "评级有误，请看解析。批改任务完成！" : "评级有误，请看解析。");
+                if(isFinal) triggerFireworks();
+            }
+
+            const allOptions = [...checklistOptions.pros, ...checklistOptions.cons];
+            let checksHtml = '';
+            
+            const correctOptions = allOptions.filter(opt => currentSample.correctChecks.includes(opt.id));
+            
+            checksHtml += `<ul class="space-y-4 mt-3">`;
+            correctOptions.forEach(opt => {
+                const userTicked = userSelectedChecks.has(opt.id);
+                const icon = userTicked ? 
+                    '<span class="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md animate-pulse whitespace-nowrap"><i class="fa-solid fa-check"></i> 你选对了</span>' : 
+                    '<span class="bg-amber-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation"></i> 你漏选了</span>';
+                const isPro = checklistOptions.pros.find(p => p.id === opt.id);
+                
+                checksHtml += `
+                    <li class="flex flex-col sm:flex-row sm:items-center gap-3 text-gray-800 bg-white p-4 rounded-xl border-4 ${userTicked ? 'border-green-200' : 'border-amber-200'} shadow-sm text-xl">
+                        <div class="flex items-center gap-3 flex-grow">
+                            <span class="text-3xl">${isPro ? '🟢' : '🔴'}</span> 
+                            <span class="font-bold">${opt.label}</span>
+                        </div>
+                        <div class="flex-shrink-0">${icon}</div>
+                    </li>
+                `;
+            });
+            checksHtml += `</ul>`;
+
+            const wrongSelections = Array.from(userSelectedChecks).filter(id => !currentSample.correctChecks.includes(id));
+            if(wrongSelections.length > 0) {
+                checksHtml += `<div class="mt-8 bg-rose-50 p-5 rounded-xl border-4 border-rose-200 shadow-inner">
+                    <p class="text-xl text-rose-700 font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-xmark text-2xl"></i> 你多选了（不适用）：</p>
+                    <ul class="space-y-3">`;
+                wrongSelections.forEach(id => {
+                    const opt = allOptions.find(o => o.id === id);
+                    checksHtml += `<li class="text-gray-500 text-xl line-through ml-2 bg-white p-3 rounded-lg border-2 border-gray-200">- ${opt.label}</li>`;
+                });
+                checksHtml += `</ul></div>`;
+            }
+
+            let html = `
+                <div class="game-card border-indigo-300 overflow-hidden fade-in h-full flex flex-col">
+                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-5 flex justify-between items-center">
+                        <h2 class="font-bold text-white text-3xl flex items-center gap-3 title-font">
+                            <i class="fa-regular fa-lightbulb text-yellow-300"></i> ${isFinal ? "最后一题反馈 (Final Feedback)" : "批改反馈报告"}
+                        </h2>
+                        <button onclick="speakText(document.getElementById('feedback-content').innerText)" class="bg-white/20 hover:bg-white/40 text-white w-12 h-12 rounded-full shadow-md transition text-xl flex items-center justify-center" title="朗读解析">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="p-6 flex-grow overflow-y-auto" id="feedback-content">
+                        <!-- 等级判定 -->
+                        <div class="mb-8 bg-slate-50 p-6 rounded-2xl border-4 ${isLevelCorrect ? 'border-green-400 bg-green-50' : 'border-rose-400 bg-rose-50'} shadow-inner">
+                            <h3 class="font-bold text-gray-800 mb-5 text-2xl border-b-2 ${isLevelCorrect ? 'border-green-200' : 'border-rose-200'} pb-3 title-font">整体等级判定 (Level Rating)</h3>
+                            <div class="flex flex-col sm:flex-row items-center gap-6 justify-center">
+                                <div class="text-center w-full sm:w-auto">
+                                    <span class="text-base text-gray-500 block mb-2 font-bold">标准答案 (Correct)：</span>
+                                    <span class="font-bold text-2xl px-6 py-3 bg-white rounded-xl border-4 border-indigo-200 text-indigo-700 shadow-md block">${correctLevelData.label}</span>
+                                </div>
+                                <div class="hidden sm:block text-5xl text-gray-300"><i class="fa-solid fa-arrow-right-long"></i></div>
+                                <div class="text-center w-full sm:w-auto">
+                                    <span class="text-base text-gray-500 block mb-2 font-bold">你的判定 (Yours)：</span>
+                                    <span class="font-bold text-2xl px-6 py-3 bg-white rounded-xl border-4 ${isLevelCorrect ? 'border-green-400 text-green-600' : 'border-rose-400 text-rose-600'} shadow-md block">
+                                        ${userLevelData.label} ${isLevelCorrect ? '<i class="fa-solid fa-check-circle ml-2"></i>' : '<i class="fa-solid fa-circle-xmark ml-2"></i>'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 选项比对 -->
+                        <div class="mb-8">
+                            <h3 class="font-bold text-gray-800 mb-4 text-2xl bg-slate-200 inline-flex items-center gap-2 px-5 py-2 rounded-full title-font">
+                                <i class="fa-solid fa-magnifying-glass-chart text-indigo-600"></i> 得分点分析 (Analysis)
+                            </h3>
+                            <div class="p-2">
+                                ${checksHtml}
+                            </div>
+                        </div>
+
+                        <!-- 官方解析 -->
+                        <div>
+                            <h3 class="font-bold text-indigo-800 mb-4 text-2xl flex items-center gap-2 title-font">
+                                <i class="fa-solid fa-bullhorn text-indigo-500"></i> 详细解析 (Detailed Explanation)
+                            </h3>
+                            <div class="bg-indigo-50 p-6 rounded-2xl border-l-8 border-indigo-500 shadow-inner">
+                                <p class="text-gray-800 leading-loose text-2xl font-bold">
+                                    ${currentSample.feedback}
+                                </p>
+                                <p class="en-text text-indigo-700 mt-5 border-t-4 border-indigo-200 pt-4 text-xl leading-relaxed italic">
+                                    ${currentSample.en_feedback}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${!isFinal ? `
+                    <div class="p-6 bg-slate-50 border-t-4 border-slate-200 flex justify-end">
+                        <button onclick="nextSample()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transition-transform transform hover:scale-105 text-3xl title-font flex items-center gap-3">
+                            批改下一题 (Next) <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                    ` : `
+                    <!-- 结束时自动展示的总结模块 -->
+                    <div class="p-8 bg-gradient-to-r from-teal-500 to-emerald-500 text-white border-t-4 border-teal-300 relative overflow-hidden fade-in">
+                        <div class="absolute top-0 right-0 opacity-20 transform translate-x-4 -translate-y-4 text-9xl">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <div class="relative z-10 text-center">
+                            <div class="text-6xl mb-4 bounce-hover inline-block drop-shadow-lg"><i class="fa-solid fa-graduation-cap"></i></div>
+                            <h2 class="text-4xl font-bold title-font drop-shadow-md mb-3">批改大挑战完成！</h2>
+                            <p class="text-xl font-bold mb-8 text-yellow-200 animate-pulse">
+                                <i class="fa-solid fa-file-arrow-down"></i> 你的总结报告已自动跳出下载！
+                            </p>
+                            
+                            <div class="bg-white text-gray-800 p-6 rounded-2xl shadow-xl text-left max-w-full mx-auto mb-8 border-2 border-teal-100">
+                                <h3 class="text-2xl font-bold mb-4 flex items-center gap-2 title-font text-teal-700">
+                                    <i class="fa-solid fa-crown text-yellow-500"></i> 好建议的黄金法则
+                                </h3>
+                                <ul class="space-y-4 font-bold text-lg">
+                                    <li class="flex items-start gap-3"><i class="fa-solid fa-bullseye text-rose-500 mt-1"></i> <div><span class="text-sky-700">贴合题意 (Relevant):</span> 直接回应对方的问题和难点。</div></li>
+                                    <li class="flex items-start gap-3"><i class="fa-solid fa-screwdriver-wrench text-gray-600 mt-1"></i> <div><span class="text-sky-700">具体可行 (Specific):</span> 不要说空话，要告诉对方“第一步怎么做”。</div></li>
+                                    <li class="flex items-start gap-3"><i class="fa-solid fa-wand-magic-sparkles text-purple-500 mt-1"></i> <div><span class="text-sky-700">说明好处 (Benefits):</span> 解释为什么这样做有用，增加说服力。</div></li>
+                                    <li class="flex items-start gap-3"><i class="fa-solid fa-layer-group text-amber-500 mt-1"></i> <div><span class="text-sky-700">多角度 (Diverse):</span> 提供至少两个不同角度的方法。</div></li>
+                                </ul>
+                            </div>
+                            
+                            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                                <button onclick="downloadVocab()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 text-xl flex items-center justify-center gap-2 border-b-4 border-amber-700 title-font">
+                                    <i class="fa-solid fa-book"></i> 下载生词本 (${clickedVocabulary.size} 词)
+                                </button>
+                                <button onclick="location.reload()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 text-xl flex items-center justify-center gap-2 border-b-4 border-slate-800 title-font">
+                                    <i class="fa-solid fa-rotate-right"></i> 再玩一次
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    `}
+                </div>
+            `;
+
+            interactionAreaEl.innerHTML = html;
+
+            // 如果是最后一题，等待1.5秒烟花后自动触发下载
+            if (isFinal) {
+                setTimeout(() => {
+                    downloadReport();
+                    speakText("总结报告已为你自动下载！");
+                }, 1500);
+            }
+        }
+
+        window.nextSample = function() {
+            if(synth.speaking) synth.cancel();
+            currentIndex++;
+            if (currentIndex < samples.length) {
+                renderCurrentSample();
+            }
+        };
+
+        // --- 导出报告和生词本 ---
+        function downloadReport() {
+            let content = "🌟 小老师挑战：批改报告 (Grading Report) 🌟\n";
+            content += "=========================================\n\n";
+
+            userGradingHistory.forEach((record, index) => {
+                const sampleData = samples[record.sampleIndex];
+                const uLevel = levelOptions.find(l=>l.id === record.userLevel).label;
+                const cLevel = levelOptions.find(l=>l.id === record.correctLevel).label;
+                const isLevelCorrect = record.userLevel === record.correctLevel ? "✅" : "❌";
+
+                content += `【第 ${index + 1} 题 (Sample ${index + 1})】\n`;
+                content += `[学生作答 Student Answer]:\n${record.sampleText}\n\n`;
+                content += `[评级 Rating]: \n你的判定 (Yours): ${uLevel} ${isLevelCorrect}\n标准答案 (Correct): ${cLevel}\n\n`;
+                content += `[详细解析 Detailed Analysis]:\n${sampleData.feedback}\n(EN): ${sampleData.en_feedback}\n`;
+                content += "-----------------------------------------\n\n";
+            });
+
+            downloadTxtFile(content, "批改报告_Grading_Report.txt");
+        }
+
+        function downloadVocab() {
+            if (clickedVocabulary.size === 0) {
+                alert("你还没有查看过任何生词！点击课文中有下划线的词语试试看。\nYou haven't checked any words yet!");
+                return;
+            }
+            let content = "📖 我的专属生词本 (My Vocabulary List) 📖\n";
+            content += "=========================================\n\n";
+
+            clickedVocabulary.forEach(word => {
+                const data = dictionary[word];
+                content += `【 ${word} 】 (${data.pinyin})\n`;
+                content += `中：${data.zh}\n`;
+                content += `英 (EN)：${data.en}\n`;
+                content += `例句 (Ex)：${data.exZh}\n`;
+                content += `翻译 (Tr)：${data.exEn}\n`;
+                content += "-------------------------\n";
+            });
+
+            downloadTxtFile(content, "我的生词本_My_Vocab.txt");
+        }
+
+        function downloadTxtFile(text, filename) {
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
